@@ -44,166 +44,160 @@ class _OrganizationDetailScreenState extends State<OrganizationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA), // Light premium background
-      appBar: AppBar(
-        title: Text(widget.organization.name),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24.0),
-            decoration: const BoxDecoration(
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          title: Text(widget.organization.name),
+          centerTitle: true,
+          elevation: 0,
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black87,
+          bottom: const TabBar(
+            labelColor: Colors.blueAccent,
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Colors.blueAccent,
+            tabs: [
+              Tab(text: 'To do', icon: Icon(Icons.list_alt)),
+              Tab(text: 'In progress', icon: Icon(Icons.pending_actions)),
+              Tab(text: 'Done', icon: Icon(Icons.check_circle_outline)),
+            ],
+          ),
+        ),
+        body: Column(
+          children: [
+            // Organization Header (Simplified to save space for tabs)
+            Container(
+              padding: const EdgeInsets.all(16.0),
               color: Colors.white,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(30),
-                bottomRight: Radius.circular(30),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 20,
+                    backgroundColor: Colors.blueAccent,
+                    child: Icon(Icons.business, size: 20, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.organization.name,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 10,
-                  offset: Offset(0, 5),
-                ),
-              ],
             ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 30,
-                  backgroundColor: Colors.blueAccent,
-                  child: Icon(Icons.business, size: 30, color: Colors.white),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.organization.name,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+            Expanded(
+              child: FutureBuilder<List<Task>>(
+                future: _tasksFuture,
+                builder: (BuildContext context, AsyncSnapshot<List<Task>> snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          'No se pudieron cargar las tareas. ${snapshot.error}',
+                          textAlign: TextAlign.center,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'ID: ${widget.organization.id}',
-                        style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                      ),
+                    );
+                  }
+
+                  final List<Task> allTasks = snapshot.data ?? <Task>[];
+                  
+                  final List<Task> todoTasks = allTasks.where((t) => t.estado == 'To do').toList();
+                  final List<Task> inProgressTasks = allTasks.where((t) => t.estado == 'In progress').toList();
+                  final List<Task> doneTasks = allTasks.where((t) => t.estado == 'Done').toList();
+
+                  return TabBarView(
+                    children: [
+                      _buildTaskList(todoTasks, 'No hay tareas pendientes'),
+                      _buildTaskList(inProgressTasks, 'No hay tareas en progreso'),
+                      _buildTaskList(doneTasks, 'No hay tareas terminadas'),
                     ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Expanded(
-            child: FutureBuilder<List<Task>>(
-              future: _tasksFuture,
-              builder: (BuildContext context, AsyncSnapshot<List<Task>> snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
-                        'No se pudieron cargar las tareas. ${snapshot.error}',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
                   );
-                }
-
-                final List<Task> tasks = snapshot.data ?? <Task>[];
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Próximas Tareas',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black54,
-                            ),
-                          ),
-                          Chip(
-                            label: Text('${tasks.length} activas'),
-                            backgroundColor: Colors.blueAccent.withOpacity(0.1),
-                            labelStyle: const TextStyle(
-                              color: Colors.blueAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: tasks.isEmpty
-                          ? const Center(
-                              child: Text('Aún no hay tareas en esta organización'),
-                            )
-                          : ListView.builder(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              itemCount: tasks.length,
-                              itemBuilder: (BuildContext context, int index) {
-                                final Task task = tasks[index];
-
-                                return Card(
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 24,
-                                    vertical: 8,
-                                  ),
-                                  child: ListTile(
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (context) => TaskDetailScreen(task: task),
-                                        ),
-                                      );
-                                    },
-                                    leading: const Icon(Icons.task_alt),
-                                    title: Text(
-                                      task.titulo,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      'Inicio: ${_formatDate(task.fechaInicio)}\nFin: ${_formatDate(task.fechaFin)}',
-                                    ),
-                                    isThreeLine: true,
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                );
-              },
+                },
+              ),
             ),
-          ),
-          _buildCreateButton(context),
-        ],
+            _buildCreateButton(context),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _buildTaskList(List<Task> tasks, String emptyMessage) {
+    if (tasks.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.assignment_turned_in_outlined, size: 64, color: Colors.grey[300]),
+            const SizedBox(height: 16),
+            Text(emptyMessage, style: TextStyle(color: Colors.grey[500])),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      itemCount: tasks.length,
+      itemBuilder: (BuildContext context, int index) {
+        final Task task = tasks[index];
+
+        return Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: ListTile(
+            onTap: () async {
+              final bool? updated = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (context) => TaskDetailScreen(task: task),
+                ),
+              );
+              if (updated == true) {
+                _reloadTasks();
+              }
+            },
+
+            leading: _getStatusIcon(task.estado),
+            title: Text(
+              task.titulo,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(
+              'Plazo: ${_formatDate(task.fechaFin)}',
+              style: TextStyle(color: Colors.grey[600]),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _getStatusIcon(String estado) {
+    switch (estado) {
+      case 'In progress':
+        return const Icon(Icons.pending, color: Colors.orangeAccent);
+      case 'Done':
+        return const Icon(Icons.check_circle, color: Colors.green);
+      default:
+        return const Icon(Icons.radio_button_unchecked, color: Colors.grey);
+    }
+  }
+
 
   Widget _buildCreateButton(BuildContext context) {
     return Padding(

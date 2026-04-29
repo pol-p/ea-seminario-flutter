@@ -62,6 +62,7 @@ class OrganizationService {
     required DateTime fechaInicio,
     required DateTime fechaFin,
     required List<String> usuarios,
+    String estado = 'To do',
   }) async {
     try {
       final response = await http.post(
@@ -74,8 +75,10 @@ class OrganizationService {
           'fechaInicio': fechaInicio.toUtc().toIso8601String(),
           'fechaFin': fechaFin.toUtc().toIso8601String(),
           'usuarios': usuarios,
+          'estado': estado,
         }),
       );
+
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return;
@@ -86,4 +89,28 @@ class OrganizationService {
       throw Exception('No se pudo crear la tarea. Error: $e');
     }
   }
+
+  Future<void> updateTaskStatus(String tareaId, String nuevoEstado) async {
+
+    try {
+      final response = await http.patch(
+        Uri.parse('${AppConstants.baseUrl}/organizaciones/tareas/$tareaId/status'),
+        headers: <String, String>{
+          'Content-Type': 'application/json',
+        },
+        body: json.encode(<String, dynamic>{
+          'estado': nuevoEstado,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return;
+      }
+
+      throw Exception('Error al actualizar estado: ${response.statusCode} - ${response.body}');
+    } catch (e) {
+      throw Exception('No se pudo actualizar el estado de la tarea. Error: $e');
+    }
+  }
 }
+

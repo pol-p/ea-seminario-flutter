@@ -7,6 +7,7 @@ interface ICreateTareaInput {
     fechaInicio: Date;
     fechaFin: Date;
     usuarios?: (mongoose.Types.ObjectId | string)[];
+    estado?: string;
 }
 
 const createTareaByOrganizacion = async (
@@ -28,7 +29,8 @@ const createTareaByOrganizacion = async (
         fechaInicio: data.fechaInicio,
         fechaFin: data.fechaFin,
         usuarios: data.usuarios || [],
-        organizacionId
+        organizacionId,
+        estado: data.estado || 'To do'
     });
 
     return await tarea.save();
@@ -42,4 +44,13 @@ const getTareasByOrganizacion = async (organizacionId: string): Promise<ITareaMo
     return await Tarea.find({ organizacionId }).populate({ path: 'usuarios', select: 'name' });
 };
 
-export default { createTareaByOrganizacion, getTareasByOrganizacion };
+const updateTareaStatus = async (tareaId: string, estado: string): Promise<ITareaModel | null> => {
+    if (!mongoose.Types.ObjectId.isValid(tareaId)) {
+        return null;
+    }
+
+    return await Tarea.findByIdAndUpdate(tareaId, { estado }, { new: true }).populate({ path: 'usuarios', select: 'name' });
+};
+
+export default { createTareaByOrganizacion, getTareasByOrganizacion, updateTareaStatus };
+

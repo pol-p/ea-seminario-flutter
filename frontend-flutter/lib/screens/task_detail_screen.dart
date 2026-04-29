@@ -1,16 +1,61 @@
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 
-class TaskDetailScreen extends StatelessWidget {
+import '../services/organization_service.dart';
+
+class TaskDetailScreen extends StatefulWidget {
   final Task task;
 
   const TaskDetailScreen({super.key, required this.task});
+
+  @override
+  State<TaskDetailScreen> createState() => _TaskDetailScreenState();
+}
+
+class _TaskDetailScreenState extends State<TaskDetailScreen> {
+  final OrganizationService _organizationService = OrganizationService();
+  late String _currentStatus;
+  bool _isUpdating = false;
+  bool _statusChanged = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentStatus = widget.task.estado;
+  }
 
   String _formatDate(DateTime date) {
     final String day = date.day.toString().padLeft(2, '0');
     final String month = date.month.toString().padLeft(2, '0');
     final String year = date.year.toString();
     return '$day/$month/$year';
+  }
+
+  Future<void> _updateStatus(String newStatus) async {
+    if (_currentStatus == newStatus || _isUpdating) return;
+
+    setState(() {
+      _isUpdating = true;
+    });
+
+    try {
+      await _organizationService.updateTaskStatus(widget.task.id, newStatus);
+      setState(() {
+        _currentStatus = newStatus;
+        _isUpdating = false;
+        _statusChanged = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Estado actualizado a $newStatus')),
+      );
+    } catch (e) {
+      setState(() {
+        _isUpdating = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al actualizar estado: $e')),
+      );
+    }
   }
 
   @override
@@ -23,7 +68,12 @@ class TaskDetailScreen extends StatelessWidget {
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(_statusChanged),
+        ),
       ),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
@@ -62,23 +112,60 @@ class TaskDetailScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    task.titulo,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.task.titulo,
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                      if (_isUpdating)
+                        const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        _buildStatusChip(_currentStatus),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'ID: ${task.id}',
+                    'ID: ${widget.task.id}',
                     style: TextStyle(color: Colors.grey[500], fontSize: 12),
                   ),
                 ],
               ),
             ),
+
             const SizedBox(height: 24),
+
+            // Change Status Section
+            const Text(
+              'Cambiar Estado',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildStatusButton('To do', Icons.list_alt, Colors.grey),
+                _buildStatusButton('In progress', Icons.pending_actions, Colors.orange),
+                _buildStatusButton('Done', Icons.check_circle_outline, Colors.green),
+              ],
+            ),
+
+            const SizedBox(height: 32),
             
             // Dates Section
             const Text(
@@ -94,14 +181,14 @@ class TaskDetailScreen extends StatelessWidget {
               children: [
                 _buildDateCard(
                   'Inicio',
-                  _formatDate(task.fechaInicio),
+                  _formatDate(widget.task.fechaInicio),
                   Icons.calendar_today,
                   Colors.green,
                 ),
                 const SizedBox(width: 16),
                 _buildDateCard(
                   'Fin',
-                  _formatDate(task.fechaFin),
+                  _formatDate(widget.task.fechaFin),
                   Icons.event_available,
                   Colors.redAccent,
                 ),
@@ -119,7 +206,7 @@ class TaskDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (task.usuarios.isEmpty)
+            if (widget.task.usuarios.isEmpty)
               const Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
@@ -130,9 +217,9 @@ class TaskDetailScreen extends StatelessWidget {
               ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: task.usuarios.length,
+                itemCount: widget.task.usuarios.length,
                 itemBuilder: (context, index) {
-                  final user = task.usuarios[index];
+                  final user = widget.task.usuarios[index];
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
@@ -182,6 +269,84 @@ class TaskDetailScreen extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStatusButton(String status, IconData icon, Color color) {
+    bool isSelected = _currentStatus == status;
+    return InkWell(
+      onTap: () => _updateStatus(status),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isSelected ? color : Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: color),
+              boxShadow: isSelected
+                  ? [BoxShadow(color: color.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))]
+                  : [],
+            ),
+            child: Icon(
+              icon,
+              color: isSelected ? Colors.white : color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            status,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              color: isSelected ? color : Colors.grey,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusChip(String estado) {
+    Color color;
+    IconData icon;
+    
+    switch (estado) {
+      case 'In progress':
+        color = Colors.orange;
+        icon = Icons.pending;
+        break;
+      case 'Done':
+        color = Colors.green;
+        icon = Icons.check_circle;
+        break;
+      default:
+        color = Colors.grey;
+        icon = Icons.list_alt;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Text(
+            estado,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -27,7 +27,10 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   DateTime? _startDate;
   DateTime? _endDate;
   late final Set<String> _selectedUsuarioIds;
+  String _selectedEstado = 'To do';
   bool _isSubmitting = false;
+
+  final List<String> _estados = ['To do', 'In progress', 'Done'];
 
   @override
   void initState() {
@@ -37,6 +40,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         .map((OrganizationUser user) => user.id)
         .toSet();
   }
+
 
   @override
   void dispose() {
@@ -150,7 +154,9 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         fechaInicio: _normalizeStartDate(_startDate!),
         fechaFin: _normalizeEndDate(_endDate!),
         usuarios: _selectedUsuarioIds.toList(),
+        estado: _selectedEstado,
       );
+
 
       print('Formulario válido. Datos listos para la Fase 4');
 
@@ -316,7 +322,30 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<String>(
+                          value: _selectedEstado,
+                          decoration: _buildInputDecoration(
+                            label: 'Estado',
+                            hint: 'Selecciona el estado',
+                            icon: Icons.flag,
+                          ),
+                          items: _estados.map((String value) {
+                            return DropdownMenuItem<String>(
+                              value: value,
+                              child: Text(value),
+                            );
+                          }).toList(),
+                          onChanged: (String? newValue) {
+                            if (newValue != null) {
+                              setState(() {
+                                _selectedEstado = newValue;
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
                         if (widget.usuarios.isEmpty)
                           const Text(
                             'Esta organización no tiene usuarios para asignar.',

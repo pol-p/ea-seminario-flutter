@@ -6,6 +6,7 @@ class Task {
   final DateTime fechaInicio;
   final DateTime fechaFin;
   final List<OrganizationUser> usuarios;
+  final String estado;
 
   Task({
     required this.id,
@@ -13,6 +14,7 @@ class Task {
     required this.fechaInicio,
     required this.fechaFin,
     required this.usuarios,
+    this.estado = 'To do',
   });
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -29,6 +31,7 @@ class Task {
               ?.map((dynamic u) => OrganizationUser.fromJson(u))
               .toList() ??
           [],
+      estado: json['estado'] ?? 'To do',
     );
   }
 

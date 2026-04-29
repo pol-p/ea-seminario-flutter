@@ -57,7 +57,12 @@ export const Schemas = {
             fechaFin: Joi.date().required(),
             usuarios: Joi.array()
                 .items(Joi.string().regex(/^[0-9a-fA-F]{24}$/))
-                .optional()
+                .optional(),
+            estado: Joi.string().valid('To do', 'In progress', 'Done').optional()
+        }),
+        update: Joi.object<ITarea>({
+            estado: Joi.string().valid('To do', 'In progress', 'Done').required()
         })
+
     }
 };

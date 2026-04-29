@@ -273,6 +273,47 @@ router.put('/:organizacionId', ValidateJoi(Schemas.organizacion.update), control
  *       404:
  *         description: No encontrado
  */
+/**
+ * @openapi
+ * /organizaciones/tareas/{tareaId}/status:
+ *   patch:
+ *     summary: Actualiza el estado de una tarea
+ *     tags: [Organizaciones]
+ *     parameters:
+ *       - in: path
+ *         name: tareaId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: ObjectId de la tarea
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - estado
+ *             properties:
+ *               estado:
+ *                 type: string
+ *                 enum: ['To do', 'In progress', 'Done']
+ *                 example: "In progress"
+ *     responses:
+ *       200:
+ *         description: Estado actualizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Tarea'
+ *       404:
+ *         description: Tarea no encontrada
+ *       422:
+ *         description: Validación fallida (Joi)
+ */
+router.patch('/tareas/:tareaId/status', ValidateJoi(Schemas.tarea.update), tareaController.updateStatus);
+
 router.delete('/:organizacionId', controller.deleteOrganizacion);
+
 
 export default router;
